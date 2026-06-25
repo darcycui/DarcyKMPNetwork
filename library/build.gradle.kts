@@ -1,5 +1,7 @@
 import com.android.build.api.dsl.androidLibrary
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -7,7 +9,7 @@ plugins {
     alias(libs.plugins.vanniktech.mavenPublish)
 }
 
-group = "io.github.kotlin"
+group = "darcy.kmp.lib.network"
 version = "1.0.0"
 
 kotlin {
@@ -31,10 +33,42 @@ kotlin {
             }
         }
     }
-    iosX64()
+//    iosX64()
     iosArm64()
     iosSimulatorArm64()
-    linuxX64()
+//    linuxX64()
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs {
+        outputModuleName = "library"
+        browser {
+            commonWebpackConfig {
+                outputFileName = "library.js"
+                devServer = (devServer ?: KotlinWebpackConfig.DevServer()).apply {
+                    static = (static ?: mutableListOf()).apply {
+                        // Serve sources to debug inside browser
+                        add(project.projectDir.path)
+                    }
+                }
+            }
+        }
+        binaries.library()
+    }
+
+    js {
+        outputModuleName = "library"
+        browser {
+            commonWebpackConfig {
+                outputFileName = "library.js"
+                devServer = (devServer ?: KotlinWebpackConfig.DevServer()).apply {
+                    static = (static ?: mutableListOf()).apply {
+                        // Serve sources to debug inside browser
+                        add(project.projectDir.path)
+                    }
+                }
+            }
+        }
+        binaries.library()
+    }
 
     sourceSets {
         commonMain.dependencies {
@@ -50,12 +84,16 @@ kotlin {
 mavenPublishing {
     publishToMavenCentral()
 
-    signAllPublications()
+    // 通过命令行参数或 gradle.properties 控制
+    val isReleaseBuild = project.findProperty("release") == "true"
+    if (isReleaseBuild) {
+        signAllPublications()
+    }
 
     coordinates(group.toString(), "library", version.toString())
 
     pom {
-        name = "My library"
+        name = "DarcyKMPNetwork library"
         description = "A library."
         inceptionYear = "2024"
         url = "https://github.com/kotlin/multiplatform-library-template/"
